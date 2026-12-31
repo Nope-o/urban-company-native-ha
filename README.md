@@ -55,7 +55,7 @@ If the built-in lock bell works but a separate home bell never creates a visitor
 Install from GitHub in a Python 3.11 or newer environment.
 
 ```sh
-python -m pip install "urbancompany-native @ git+https://github.com/Nope-o/urban-company-native-ha.git@v0.1.3"
+python -m pip install "urbancompany-native @ git+https://github.com/Nope-o/urban-company-native-ha.git@v0.1.4"
 ```
 
 ```python

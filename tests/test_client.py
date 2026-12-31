@@ -51,31 +51,52 @@ class ClientTests(unittest.TestCase):
         reply = Mock(status_code=200)
         reply.json.side_effect = [{"success": True}, {"data": {"user": {"token": "test-session"}}}]
         with patch("urbancompany_native.client.requests.post", return_value=reply) as post:
-            client.request_otp("+91 00000 00000")
-            token = client.login_with_otp("+91 00000 00000", "012345")
+            client.request_otp("+91 90000 00000")
+            token = client.login_with_otp("+91 90000 00000", "012345")
         self.assertEqual(token, "test-session")
-        for call in post.call_args_list:
-            self.assertEqual(call.kwargs["json"]["device_id"], client.device_id)
-            self.assertEqual(call.kwargs["json"]["version_name"], "7.6.98")
-            self.assertEqual(call.kwargs["json"]["version_code"], "737")
-            self.assertNotIn("X-client-key", call.kwargs["headers"])
-            self.assertNotIn("Authorization", call.kwargs["headers"])
-            self.assertFalse(call.kwargs["allow_redirects"])
+        otp_request, login_request = [call.kwargs for call in post.call_args_list]
+        for request in (otp_request, login_request):
+            self.assertEqual(request["json"]["device_id"], client.device_id)
+            self.assertEqual(request["json"]["version_name"], "7.6.98")
+            self.assertEqual(request["json"]["version_code"], "737")
+            self.assertEqual(request["json"]["country_id"], "IND")
+            self.assertEqual(request["json"]["phone"], {
+                "isd_code": "+91", "phone_wo_isd": "9000000000",
+            })
+            self.assertEqual(request["json"]["device"]["android_id"], client.device_id)
+            self.assertEqual(request["json"]["device_type"], "android")
+            self.assertNotIn("X-client-key", request["headers"])
+            self.assertNotIn("Authorization", request["headers"])
+            self.assertFalse(request["allow_redirects"])
+        self.assertEqual(otp_request["json"]["source"], "phone")
+        self.assertEqual(otp_request["json"]["user_name_obj"], {"resend": False})
+        self.assertNotIn("otp", otp_request["json"])
+        self.assertEqual(login_request["json"]["otp"], "012345")
+        self.assertNotIn("source", login_request["json"])
 
-    def test_ten_digit_indian_number_is_sent_with_country_code(self):
+    def test_ten_digit_indian_number_uses_app_phone_object(self):
         client = UrbanCompanyClient()
         reply = Mock(status_code=200)
         reply.json.return_value = {"success": True}
         with patch("urbancompany_native.client.requests.post", return_value=reply) as post:
             client.request_otp("98765 43210")
-        self.assertEqual(post.call_args.kwargs["json"]["phone"], "+919876543210")
+        self.assertEqual(post.call_args.kwargs["json"]["phone"], {
+            "isd_code": "+91", "phone_wo_isd": "9876543210",
+        })
+
+    def test_non_indian_phone_is_rejected_without_a_request(self):
+        client = UrbanCompanyClient()
+        with patch("urbancompany_native.client.requests.post") as post:
+            with self.assertRaisesRegex(ValueError, "valid Indian mobile number"):
+                client.request_otp("+1 202 555 0100")
+        post.assert_not_called()
 
     def test_rate_limit_status_is_available_without_response_body(self):
         client = UrbanCompanyClient()
         response = Mock(status_code=429, text="private server response")
         with patch("urbancompany_native.client.requests.post", return_value=response):
             with self.assertRaisesRegex(UrbanCompanyError, "HTTP 429") as raised:
-                client.request_otp("+91 00000 00000")
+                client.request_otp("+91 90000 00000")
         self.assertEqual(raised.exception.status_code, 429)
         self.assertIsNotNone(raised.exception.duration_ms)
         self.assertNotIn("private server response", str(raised.exception))

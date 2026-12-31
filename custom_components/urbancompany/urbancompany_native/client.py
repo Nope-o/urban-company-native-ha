@@ -20,6 +20,8 @@ BOTTLE_VOLUMES = (500, 700, 750, 1000)
 PRODUCT_TYPES = {"SMART_LOCK_GEN3": "lock", "RO_NATIVE_M2_UC": "ro"}
 CLIENT_VERSION_NAME = "7.6.98"
 CLIENT_VERSION_CODE = "737"
+COUNTRY_ID = "IND"
+COUNTRY_ISD_CODE = "+91"
 
 
 class UrbanCompanyError(Exception):
@@ -123,32 +125,54 @@ class UrbanCompanyClient:
             raise UrbanCompanyError("Urban Company rejected the request")
         return result
 
-    def _otp_payload(self, phone: str) -> dict:
+    def _phone_payload(self, phone: str) -> dict:
         phone = re.sub(r"[\s()-]", "", phone.strip())
-        # Urban Company presents +91 by default in its Indian customer app.
-        # Accept the common 10-digit local form and send it in international form.
-        if re.fullmatch(r"[0-9]{10}", phone):
-            phone = f"+91{phone}"
+        if phone.startswith(COUNTRY_ISD_CODE):
+            local_number = phone[len(COUNTRY_ISD_CODE):]
         elif re.fullmatch(r"91[0-9]{10}", phone):
-            phone = f"+{phone}"
-        if not re.fullmatch(r"\+?[0-9]{10,15}", phone):
-            raise ValueError("Enter the phone number registered with Urban Company")
+            local_number = phone[2:]
+        else:
+            local_number = phone
+        if not re.fullmatch(r"[6-9][0-9]{9}", local_number):
+            raise ValueError("Enter a valid Indian mobile number registered with Urban Company")
         return {
-            "phone": phone,
+            "country_id": COUNTRY_ID,
+            "phone": {
+                "isd_code": COUNTRY_ISD_CODE,
+                "phone_wo_isd": local_number,
+            },
+        }
+
+    def _device_payload(self) -> dict:
+        return {
+            "android_id": self.device_id,
+            "name": "android",
+            "gcm_id": "",
+            "brand_name": "Home Assistant",
+            "model_name": "Home Assistant",
+        }
+
+    def _login_payload(self, phone: str) -> dict:
+        return {
+            **self._phone_payload(phone),
             "device_id": self.device_id,
             "version_name": CLIENT_VERSION_NAME,
             "version_code": CLIENT_VERSION_CODE,
             "device_os": "android",
             "version": 1,
+            "device_type": "android",
+            "device": self._device_payload(),
         }
 
     def request_otp(self, phone: str) -> None:
         """Send a sign-in code to the account's registered phone."""
-        self._post("/v2/growth/profile/generateOTP", self._otp_payload(phone))
+        payload = self._login_payload(phone)
+        payload.update({"source": "phone", "user_name_obj": {"resend": False}})
+        self._post("/v2/growth/profile/generateOTP", payload)
 
     def login_with_otp(self, phone: str, otp: str) -> str:
         """Start an authenticated account session using its sign-in code."""
-        payload = self._otp_payload(phone)
+        payload = self._login_payload(phone)
         payload["otp"] = otp.strip()
         if not re.fullmatch(r"[0-9]{4,8}", payload["otp"]):
             raise UrbanCompanyAuthError("Invalid sign-in code")

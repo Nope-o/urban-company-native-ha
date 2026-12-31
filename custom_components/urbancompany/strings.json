@@ -17,7 +17,7 @@
       }
     },
     "error": {
-      "invalid_phone": "Enter the phone number registered with your Urban Company account.",
+      "invalid_phone": "Enter a valid Indian mobile number registered with your Urban Company account.",
       "otp_failed": "Urban Company could not send the sign-in code. For India, enter your 10-digit number with or without +91. Check Home Assistant logs for the HTTP status.",
       "rate_limited": "Urban Company is limiting sign-in code requests. Wait a few minutes before trying again.",
       "invalid_otp": "Urban Company rejected the sign-in code.",
