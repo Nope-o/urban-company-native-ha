@@ -33,10 +33,12 @@ class UrbanCompanyError(Exception):
         *,
         status_code: int | None = None,
         duration_ms: int | None = None,
+        server_error_type: str | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.duration_ms = duration_ms
+        self.server_error_type = server_error_type
 
 
 class UrbanCompanyAuthError(UrbanCompanyError):
@@ -104,17 +106,32 @@ class UrbanCompanyClient:
 
         duration_ms = round((time.monotonic() - started_at) * 1000)
 
+        server_error_type = None
+        if response.status_code != 200:
+            try:
+                error_body = response.json()
+            except ValueError:
+                error_body = None
+            if isinstance(error_body, dict):
+                value = error_body.get("err_type")
+                if isinstance(value, (str, int)) and not isinstance(value, bool):
+                    server_error_type = (
+                        re.sub(r"[^A-Za-z0-9_.-]", "", str(value))[:64] or None
+                    )
+
         if response.status_code in (401, 403):
             raise UrbanCompanyAuthError(
                 "Urban Company rejected the account session",
                 status_code=response.status_code,
                 duration_ms=duration_ms,
+                server_error_type=server_error_type,
             )
         if response.status_code != 200:
             raise UrbanCompanyError(
                 f"Urban Company returned HTTP {response.status_code}",
                 status_code=response.status_code,
                 duration_ms=duration_ms,
+                server_error_type=server_error_type,
             )
 
         try:

@@ -101,6 +101,18 @@ class ClientTests(unittest.TestCase):
         self.assertIsNotNone(raised.exception.duration_ms)
         self.assertNotIn("private server response", str(raised.exception))
 
+    def test_server_error_type_is_sanitized_without_logging_response_body(self):
+        client = UrbanCompanyClient()
+        response = Mock(status_code=500, text="private server response")
+        response.json.return_value = {"err_type": "OTP_SEND_FAILED / private details"}
+        with patch("urbancompany_native.client.requests.post", return_value=response):
+            with self.assertRaisesRegex(UrbanCompanyError, "HTTP 500") as raised:
+                client.request_otp("+91 90000 00000")
+        self.assertEqual(
+            raised.exception.server_error_type, "OTP_SEND_FAILEDprivatedetails",
+        )
+        self.assertNotIn("private server response", str(raised.exception))
+
     def test_rejected_session_errors_do_not_include_response_body(self):
         client = UrbanCompanyClient("test-session")
         response = Mock(status_code=401, text="do not repeat this response")
