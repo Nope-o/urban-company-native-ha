@@ -22,6 +22,8 @@ python3 -m urban_company_web.har_summary ~/Downloads/urban-company.har \
 
 The summary keeps request method, host, route path, header names, status codes, and JSON field names/types. It removes query values, header values, request values and response values. The raw HAR stays on your Mac.
 
+If the command says no HTTP requests were captured, the Network panel was not recording when the HAR was saved. Open DevTools first, reload the sign-in page, and confirm requests appear in the table before exporting again.
+
 If you prefer to summarize manually, share the same information for these request stages:
 
 - OTP request

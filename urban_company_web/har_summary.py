@@ -6,6 +6,7 @@ import argparse
 import base64
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -146,6 +147,13 @@ def main() -> int:
 
     with args.har_file.open("r", encoding="utf-8") as handle:
         summary = summarize_har(json.load(handle))
+    if not summary["entries"]:
+        print(
+            "No HTTP requests were captured. Open DevTools > Network before "
+            "reloading the page, then confirm the request table has rows before export.",
+            file=sys.stderr,
+        )
+        return 2
     rendered = json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")

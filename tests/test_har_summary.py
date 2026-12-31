@@ -1,9 +1,15 @@
 """Tests for the local, value-free HAR summarizer."""
 
+import io
 import json
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stderr
+from pathlib import Path
+from unittest.mock import patch
 
-from urban_company_web.har_summary import summarize_har
+from urban_company_web.har_summary import main, summarize_har
 
 
 class HarSummaryTests(unittest.TestCase):
@@ -91,6 +97,17 @@ class HarSummaryTests(unittest.TestCase):
     def test_rejects_documents_without_har_entries(self):
         with self.assertRaisesRegex(ValueError, "HAR log.entries"):
             summarize_har({"log": {}})
+
+    def test_cli_explains_an_empty_capture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            har_path = Path(directory) / "empty.har"
+            har_path.write_text(json.dumps({"log": {"entries": []}}), encoding="utf-8")
+            stderr = io.StringIO()
+            with patch.object(sys, "argv", ["har_summary", str(har_path)]):
+                with redirect_stderr(stderr):
+                    result = main()
+        self.assertEqual(result, 2)
+        self.assertIn("No HTTP requests were captured", stderr.getvalue())
 
 
 if __name__ == "__main__":
