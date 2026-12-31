@@ -40,12 +40,14 @@ class UrbanCompanyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except UrbanCompanyError as err:
                 if err.status_code is None:
                     _LOGGER.warning(
-                        "Urban Company sign-in code request failed before an HTTP response"
+                        "Urban Company sign-in code request failed before an HTTP response (%s ms)",
+                        err.duration_ms,
                     )
                 else:
                     _LOGGER.warning(
-                        "Urban Company sign-in code request failed (HTTP %s)",
+                        "Urban Company sign-in code request failed (HTTP %s, %s ms)",
                         err.status_code,
+                        err.duration_ms,
                     )
                 errors["base"] = (
                     "rate_limited" if err.status_code == 429 else "otp_failed"

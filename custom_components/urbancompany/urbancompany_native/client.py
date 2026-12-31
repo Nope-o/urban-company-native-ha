@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 import logging
 import re
+import time
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -24,9 +25,16 @@ CLIENT_VERSION_CODE = "737"
 class UrbanCompanyError(Exception):
     """The server did not return usable appliance data."""
 
-    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        duration_ms: int | None = None,
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.duration_ms = duration_ms
 
 
 class UrbanCompanyAuthError(UrbanCompanyError):
@@ -80,23 +88,31 @@ class UrbanCompanyClient:
         if self.auth_token:
             headers["Authorization"] = f"Bearer {self.auth_token}"
 
+        started_at = time.monotonic()
         try:
             response = requests.post(
                 API + path, json=payload, headers=headers, timeout=(5, 10),
                 allow_redirects=False,
             )
         except requests.RequestException:
-            raise UrbanCompanyError("Could not connect to Urban Company") from None
+            raise UrbanCompanyError(
+                "Could not connect to Urban Company",
+                duration_ms=round((time.monotonic() - started_at) * 1000),
+            ) from None
+
+        duration_ms = round((time.monotonic() - started_at) * 1000)
 
         if response.status_code in (401, 403):
             raise UrbanCompanyAuthError(
                 "Urban Company rejected the account session",
                 status_code=response.status_code,
+                duration_ms=duration_ms,
             )
         if response.status_code != 200:
             raise UrbanCompanyError(
                 f"Urban Company returned HTTP {response.status_code}",
                 status_code=response.status_code,
+                duration_ms=duration_ms,
             )
 
         try:

@@ -77,6 +77,7 @@ class ClientTests(unittest.TestCase):
             with self.assertRaisesRegex(UrbanCompanyError, "HTTP 429") as raised:
                 client.request_otp("+91 00000 00000")
         self.assertEqual(raised.exception.status_code, 429)
+        self.assertIsNotNone(raised.exception.duration_ms)
         self.assertNotIn("private server response", str(raised.exception))
 
     def test_rejected_session_errors_do_not_include_response_body(self):
