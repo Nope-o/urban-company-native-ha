@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "urbancompany-native"
-version = "0.1.1"
+version = "0.1.2"
 description = "Python client for Urban Company Native Lock Pro and Native M2 water purifiers"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,8 +15,8 @@ keywords = ["urban company", "urbanclap", "native", "home assistant", "hacs", "s
 dependencies = ["requests>=2.32.5,<3"]
 
 [project.urls]
-Repository = "https://github.com/kisharora/urban-company-native-ha"
-Issues = "https://github.com/kisharora/urban-company-native-ha/issues"
+Repository = "https://github.com/Nope-o/urban-company-native-ha"
+Issues = "https://github.com/Nope-o/urban-company-native-ha/issues"
 
 [tool.setuptools]
 packages = ["urbancompany_native"]

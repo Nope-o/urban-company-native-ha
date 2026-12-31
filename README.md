@@ -23,16 +23,18 @@ The Android notification shortcut opens the Urban Company app on the recipient's
 
 ## Install with HACS
 
-1. In HACS, open **Custom repositories** and add `https://github.com/kisharora/urban-company-native-ha` as an **Integration**.
+1. In HACS, open **Custom repositories** and add `https://github.com/Nope-o/urban-company-native-ha` as an **Integration**.
 2. Download **Urban Company Native** and restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration** and select **Urban Company Native**.
-4. Enter the phone number registered with Urban Company and the code you receive. The integration discovers the supported devices on the signed-in account.
+4. Enter the phone number registered with Urban Company and the code you receive. For India, enter either the 10-digit number or include `+91`. The integration discovers the supported devices on the signed-in account.
+
+If Urban Company does not send a code, check **Settings → System → Logs** for the HTTP status recorded by the integration. Wait before retrying if the service is rate-limiting requests. Never include your phone number or sign-in code when sharing logs.
 
 The integration targets Home Assistant 2026.8.3 and newer. This preview was tested with an existing account session on two Native Lock Pro locks and a Native M2 Pro purifier. The phone-code flow has automated coverage. A first-time sign-in against the live service is still pending.
 
 ## Doorbell automations
 
-Import the [doorbell notification blueprint](https://github.com/kisharora/urban-company-native-ha/blob/main/blueprints/automation/doorbell_notification.yaml) in **Settings → Automations & scenes → Blueprints → Import blueprint**. Create an automation for each lock and select its **Doorbell press** event entity. Enter a phone's `notify.mobile_app_…` action (as shown in **Tools → Actions**) or a Home Assistant notify group. Optionally select the lock's **Visitor camera** to attach the latest visitor photo.
+Import the [doorbell notification blueprint](https://github.com/Nope-o/urban-company-native-ha/blob/main/blueprints/automation/doorbell_notification.yaml) in **Settings → Automations & scenes → Blueprints → Import blueprint**. Create an automation for each lock and select its **Doorbell press** event entity. Enter a phone's `notify.mobile_app_…` action (as shown in **Tools → Actions**) or a Home Assistant notify group. Optionally select the lock's **Visitor camera** to attach the latest visitor photo.
 
 For Android recipients who have signed in to Urban Company, enable **Open Urban Company button for Android**. The button launches the app. Open the active visitor request in the Urban Company notification and confirm **Unlock** there while the request is still available. For iOS, leave the Android option off and use the Urban Company notification to open the visitor request. Create separate automations or notify groups for Android and iOS if needed.
 
@@ -53,7 +55,7 @@ If the built-in lock bell works but a separate home bell never creates a visitor
 Install from GitHub in a Python 3.11 or newer environment.
 
 ```sh
-python -m pip install "urbancompany-native @ git+https://github.com/kisharora/urban-company-native-ha.git@v0.1.1"
+python -m pip install "urbancompany-native @ git+https://github.com/Nope-o/urban-company-native-ha.git@v0.1.2"
 ```
 
 ```python

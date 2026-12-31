@@ -60,12 +60,33 @@ class ClientTests(unittest.TestCase):
             self.assertNotIn("Authorization", call.kwargs["headers"])
             self.assertFalse(call.kwargs["allow_redirects"])
 
+    def test_ten_digit_indian_number_is_sent_with_country_code(self):
+        client = UrbanCompanyClient()
+        reply = Mock(status_code=200)
+        reply.json.return_value = {"success": True}
+        with patch("urbancompany_native.client.requests.post", return_value=reply) as post:
+            client.request_otp("98765 43210")
+        self.assertEqual(post.call_args.kwargs["json"]["phone"], "+919876543210")
+
+    def test_rate_limit_status_is_available_without_response_body(self):
+        client = UrbanCompanyClient()
+        response = Mock(status_code=429, text="private server response")
+        with patch("urbancompany_native.client.requests.post", return_value=response):
+            with self.assertRaisesRegex(UrbanCompanyError, "HTTP 429") as raised:
+                client.request_otp("+91 00000 00000")
+        self.assertEqual(raised.exception.status_code, 429)
+        self.assertNotIn("private server response", str(raised.exception))
+
     def test_rejected_session_errors_do_not_include_response_body(self):
         client = UrbanCompanyClient("test-session")
         response = Mock(status_code=401, text="do not repeat this response")
         with patch("urbancompany_native.client.requests.post", return_value=response):
-            with self.assertRaisesRegex(UrbanCompanyAuthError, "^Urban Company rejected the account session$"):
+            with self.assertRaisesRegex(
+                UrbanCompanyAuthError,
+                "^Urban Company rejected the account session$",
+            ) as raised:
                 client.discover()
+        self.assertEqual(raised.exception.status_code, 401)
 
     def test_envelope_error_does_not_pass_as_success(self):
         client = UrbanCompanyClient("test-session")

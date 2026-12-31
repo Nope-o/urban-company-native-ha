@@ -2,7 +2,7 @@ blueprint:
   name: Urban Company Native doorbell notification
   description: Send a Companion app alert when someone rings your Native lock.
   domain: automation
-  source_url: https://github.com/kisharora/urban-company-native-ha/blob/main/blueprints/automation/doorbell_notification.yaml
+  source_url: https://github.com/Nope-o/urban-company-native-ha/blob/main/blueprints/automation/doorbell_notification.yaml
   homeassistant:
     min_version: "2026.8.3"
   input:

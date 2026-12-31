@@ -1,5 +1,7 @@
 """Sign in to Urban Company with a phone number and code."""
 
+import logging
+
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -7,6 +9,8 @@ from homeassistant.helpers import selector
 
 from .const import CONF_AUTH_TOKEN, CONF_DEVICE_ID, CONF_PHONE, DOMAIN
 from .urbancompany_native import UrbanCompanyAuthError, UrbanCompanyClient, UrbanCompanyError
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class UrbanCompanyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -33,8 +37,19 @@ class UrbanCompanyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.hass.async_add_executor_job(self._client.request_otp, self._phone)
             except ValueError:
                 errors["base"] = "invalid_phone"
-            except UrbanCompanyError:
-                errors["base"] = "otp_failed"
+            except UrbanCompanyError as err:
+                if err.status_code is None:
+                    _LOGGER.warning(
+                        "Urban Company sign-in code request failed before an HTTP response"
+                    )
+                else:
+                    _LOGGER.warning(
+                        "Urban Company sign-in code request failed (HTTP %s)",
+                        err.status_code,
+                    )
+                errors["base"] = (
+                    "rate_limited" if err.status_code == 429 else "otp_failed"
+                )
             else:
                 return await self.async_step_otp()
 

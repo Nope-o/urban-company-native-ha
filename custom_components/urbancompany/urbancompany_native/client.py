@@ -22,6 +22,10 @@ PRODUCT_TYPES = {"SMART_LOCK_GEN3": "lock", "RO_NATIVE_M2_UC": "ro"}
 class UrbanCompanyError(Exception):
     """The server did not return usable appliance data."""
 
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
 
 class UrbanCompanyAuthError(UrbanCompanyError):
     """The account session was rejected."""
@@ -83,9 +87,15 @@ class UrbanCompanyClient:
             raise UrbanCompanyError("Could not connect to Urban Company") from None
 
         if response.status_code in (401, 403):
-            raise UrbanCompanyAuthError("Urban Company rejected the account session")
+            raise UrbanCompanyAuthError(
+                "Urban Company rejected the account session",
+                status_code=response.status_code,
+            )
         if response.status_code != 200:
-            raise UrbanCompanyError(f"Urban Company returned HTTP {response.status_code}")
+            raise UrbanCompanyError(
+                f"Urban Company returned HTTP {response.status_code}",
+                status_code=response.status_code,
+            )
 
         try:
             result = response.json()
@@ -96,7 +106,13 @@ class UrbanCompanyClient:
         return result
 
     def _otp_payload(self, phone: str) -> dict:
-        phone = re.sub(r"[ ()-]", "", phone)
+        phone = re.sub(r"[\s()-]", "", phone.strip())
+        # Urban Company presents +91 by default in its Indian customer app.
+        # Accept the common 10-digit local form and send it in international form.
+        if re.fullmatch(r"[0-9]{10}", phone):
+            phone = f"+91{phone}"
+        elif re.fullmatch(r"91[0-9]{10}", phone):
+            phone = f"+{phone}"
         if not re.fullmatch(r"\+?[0-9]{10,15}", phone):
             raise ValueError("Enter the phone number registered with Urban Company")
         return {

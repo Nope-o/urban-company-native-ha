@@ -2,13 +2,13 @@
   "domain": "urbancompany",
   "name": "Urban Company Native",
   "codeowners": [
-    "@kisharora"
+    "@Nope-o"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/kisharora/urban-company-native-ha",
+  "documentation": "https://github.com/Nope-o/urban-company-native-ha",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/kisharora/urban-company-native-ha/issues",
+  "issue_tracker": "https://github.com/Nope-o/urban-company-native-ha/issues",
   "requirements": [],
-  "version": "0.1.1"
+  "version": "0.1.2"
 }
