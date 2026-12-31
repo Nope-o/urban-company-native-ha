@@ -4,6 +4,8 @@ This is a clean restart of the Home Assistant integration project. The earlier N
 
 The project is currently in API discovery. It does not send OTPs or control devices yet.
 
+The first website capture is documented in [API discovery notes](docs/api-discovery.md). It found the current web OTP flow and a Native Lock Pro discovery response; a lock-state/control request still needs to be captured.
+
 ## Capture the website requests
 
 Use Chrome DevTools on your Mac:
