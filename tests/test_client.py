@@ -56,6 +56,8 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(token, "test-session")
         for call in post.call_args_list:
             self.assertEqual(call.kwargs["json"]["device_id"], client.device_id)
+            self.assertEqual(call.kwargs["json"]["version_name"], "7.6.98")
+            self.assertEqual(call.kwargs["json"]["version_code"], "737")
             self.assertNotIn("X-client-key", call.kwargs["headers"])
             self.assertNotIn("Authorization", call.kwargs["headers"])
             self.assertFalse(call.kwargs["allow_redirects"])

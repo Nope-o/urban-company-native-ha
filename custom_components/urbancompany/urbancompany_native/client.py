@@ -17,6 +17,8 @@ MEDIA_HOST = "content.urbancompany.com"
 GLASS_VOLUMES = (250, 300, 350, 400)
 BOTTLE_VOLUMES = (500, 700, 750, 1000)
 PRODUCT_TYPES = {"SMART_LOCK_GEN3": "lock", "RO_NATIVE_M2_UC": "ro"}
+CLIENT_VERSION_NAME = "7.6.98"
+CLIENT_VERSION_CODE = "737"
 
 
 class UrbanCompanyError(Exception):
@@ -118,8 +120,8 @@ class UrbanCompanyClient:
         return {
             "phone": phone,
             "device_id": self.device_id,
-            "version_name": "7.6.74",
-            "version_code": "713",
+            "version_name": CLIENT_VERSION_NAME,
+            "version_code": CLIENT_VERSION_CODE,
             "device_os": "android",
             "version": 1,
         }
