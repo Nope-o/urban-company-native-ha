@@ -6,3 +6,6 @@ __pycache__/
 build/
 dist/
 .DS_Store
+*.har
+*.har.gz
+urban-company-network-summary.json

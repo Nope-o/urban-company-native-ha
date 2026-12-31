@@ -1,23 +1,7 @@
-[build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
-
 [project]
-name = "urbancompany-native"
-version = "0.1.5"
-description = "Python client for Urban Company Native Lock Pro and Native M2 water purifiers"
+name = "urban-company-web-ha"
+version = "0.2.0"
+description = "Local API discovery tools for an Urban Company Home Assistant integration"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-license-files = ["LICENSE"]
-authors = [{name = "Kish Arora"}]
-keywords = ["urban company", "urbanclap", "native", "home assistant", "hacs", "smart lock", "doorbell", "water purifier"]
-dependencies = ["requests>=2.32.5,<3"]
-
-[project.urls]
-Repository = "https://github.com/Nope-o/urban-company-native-ha"
-Issues = "https://github.com/Nope-o/urban-company-native-ha/issues"
-
-[tool.setuptools]
-packages = ["urbancompany_native"]
-package-dir = {urbancompany_native = "custom_components/urbancompany/urbancompany_native"}

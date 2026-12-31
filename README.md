@@ -1,84 +1,41 @@
-# Urban Company Native for Home Assistant
+# Urban Company Web for Home Assistant
 
-An independent Home Assistant integration and Python client for Urban Company's Native smart locks and water purifiers. Use your Urban Company account to discover your devices, build doorbell automations and monitor your purifier.
+This is a clean restart of the Home Assistant integration project. The earlier Native cloud client and its documentation have been removed. The new implementation will be based on the requests the Urban Company website actually makes after sign-in.
 
-## Supported features
+The project is currently in API discovery. It does not send OTPs or control devices yet.
 
-| Device | Home Assistant | Python client |
-| --- | --- | --- |
-| Native Lock Pro | Individual doorbell events, latest visitor photo, battery level and warning, latest recorded entry and member count | Lock diagnostics, recent activity, doorbell history and short-lived visitor clip URLs |
-| Native M2 Pro | TDS readings when reported, tank level and volume, filter life, water use, diagnostics and dispensing presets | Purifier measurements, diagnostics and dispensing presets |
+## Capture the website requests
 
-## What runs on your Home Assistant host
+Use Chrome DevTools on your Mac:
 
-Home Assistant and the Python client connect directly to Urban Company's cloud. After account sign-in, the Home Assistant host polls for doorbell events, visitor photos, lock history and purifier readings even when the household phones are off. It can send alerts to the Home Assistant Companion app recipients you choose.
-
-| Workflow | Connection |
-| --- | --- |
-| Lock monitoring and purifier support | Native device ↔ Urban Company cloud ↔ Home Assistant host |
-| Doorbell alerts | Home Assistant host → selected Companion app recipients |
-| Visitor unlock today | A person confirms **Unlock** in the signed-in Urban Company app → Urban Company cloud → lock |
-
-The Android notification shortcut opens the Urban Company app on the recipient's phone. Home Assistant receives the bell event independently. Each family member's ability to unlock comes from their access to the lock in Urban Company.
-
-## Install with HACS
-
-1. In HACS, open **Custom repositories** and add `https://github.com/Nope-o/urban-company-native-ha` as an **Integration**.
-2. Download **Urban Company Native** and restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration** and select **Urban Company Native**.
-4. Enter the phone number registered with Urban Company and the code you receive. For India, enter either the 10-digit number or include `+91`. The integration discovers the supported devices on the signed-in account.
-
-If Urban Company does not send a code, check **Settings → System → Logs** for the HTTP status recorded by the integration. Wait before retrying if the service is rate-limiting requests. Never include your phone number or sign-in code when sharing logs.
-
-The integration targets Home Assistant 2026.8.3 and newer. This preview was tested with an existing account session on two Native Lock Pro locks and a Native M2 Pro purifier. The phone-code flow has automated coverage. A first-time sign-in against the live service is still pending.
-
-## Doorbell automations
-
-Import the [doorbell notification blueprint](https://github.com/Nope-o/urban-company-native-ha/blob/main/blueprints/automation/doorbell_notification.yaml) in **Settings → Automations & scenes → Blueprints → Import blueprint**. Create an automation for each lock and select its **Doorbell press** event entity. Enter a phone's `notify.mobile_app_…` action (as shown in **Tools → Actions**) or a Home Assistant notify group. Optionally select the lock's **Visitor camera** to attach the latest visitor photo.
-
-For Android recipients who have signed in to Urban Company, enable **Open Urban Company button for Android**. The button launches the app. Open the active visitor request in the Urban Company notification and confirm **Unlock** there while the request is still available. For iOS, leave the Android option off and use the Urban Company notification to open the visitor request. Create separate automations or notify groups for Android and iOS if needed.
-
-For a custom automation, use a state trigger on the lock's **Doorbell press** event entity and check that its `event_type` is `ring`. Each newly observed press has its own `activity_id` and `occurred_at` attributes. The **Doorbell** binary sensor shows recent activity. The event entity is the trigger to use for repeated presses.
-
-## Remote unlock and device IDs
-
-Urban Company's **Doorbell Connect** gives the signed-in app a time-limited visitor request. In a Native Lock Pro test, the official app opened the latch. A separate unlock attempt from a legacy Home Assistant client received `user_not_authorized` about 1.5 seconds after a fresh ring. A passive capture showed a connection to the same Urban Company host at the app tap. HTTPS kept the request and its authorization encrypted.
-
-Home Assistant creates and stores its own client ID at sign-in. Use that ID with the integration's account login. A phone's device ID identifies its app installation. Urban Company decides which operations a signed-in session can perform.
-
-The goal for [direct Home Assistant unlock](https://github.com/kisharora/urban-company-native-ha/issues/1) is for the host to authorize one active visitor request through a supported Urban Company interface, with phones serving as optional alert recipients. **Unlock from Home Assistant** and **Advance Unlock** for a later ring both depend on that authorization. Urban Company documents remote unlock, visitor PINs and lock member management in the official app. [Native Lock Pro documentation](https://www.urbancompany.com/native/smart-locks/pro)
-
-If the built-in lock bell works but a separate home bell never creates a visitor request in the Urban Company app, have the installer verify the Doorbell Connect module, its wiring and its setup. Home Assistant receives the events Urban Company records.
-
-## Python API
-
-Install from GitHub in a Python 3.11 or newer environment.
+1. Open [Urban Company sign-in](https://www.urbancompany.com/auth). Open DevTools with **⌥ Option + ⌘ Command + I**, then select **Network**.
+2. Turn on **Preserve log** and **Disable cache**. Select **Fetch/XHR**; use **All** if the page does not show the requests there.
+3. Clear the request list. Enter your phone number, request a code, and complete sign-in on the website.
+4. After sign-in, open the page that shows the Native lock. In Network, find the request whose response contains the lock list or lock details.
+5. Export **Save all as HAR with content** to a local file. Keep that raw file private; it contains session cookies, tokens, phone numbers and account data.
+6. Run the local summarizer below. Share only its output with this project.
 
 ```sh
-python -m pip install "urbancompany-native @ git+https://github.com/Nope-o/urban-company-native-ha.git@v0.1.5"
+python3 -m urban_company_web.har_summary ~/Downloads/urban-company.har \
+  --output /private/tmp/urban-company-network-summary.json
 ```
 
-```python
-from getpass import getpass
+The summary keeps request method, host, route path, header names, status codes, and JSON field names/types. It removes query values, header values, request values and response values. The raw HAR stays on your Mac.
 
-from urbancompany_native import UrbanCompanyClient
+If you prefer to summarize manually, share the same information for these request stages:
 
-client = UrbanCompanyClient()
-phone = input("Urban Company phone number: ")
-client.request_otp(phone)
-client.login_with_otp(phone, getpass("Sign-in code: "))
+- OTP request
+- OTP verification or login completion
+- lock list / lock details
 
-for device in client.discover():
-    if device.kind == "lock":
-        status = client.lock_state(device)
-        print(device.name, status.get("battery"), "percent battery")
-    elif device.kind == "ro":
-        status = client.purifier_state(device)
-        print(device.name, status.get("water_tank_liters"), "litres in the tank")
+For each stage, share the method, host and path, status, request header names, JSON field names with value types, and response field names with value types. Never share an OTP, phone number, cookie, authorization value, CSRF value, full response body, or raw HAR.
+
+## Development
+
+Python 3.11 or newer is required. Run the local checks with:
+
+```sh
+python3 -m unittest discover -s tests -v
 ```
 
-Call `lock_history(device, doorbell_only=True)` to read doorbell activity and `visitor_clip_url(device, activity_id)` to retrieve a short-lived clip URL. Treat that URL as private. Use `set_purifier_preset(device, "glass", 300)` to change a saved dispensing volume.
-
-## Report an issue
-
-Include your device model, Home Assistant version and the feature you tested. Remove credentials, phone numbers, activity IDs and signed media URLs from logs before posting them.
+Home Assistant and HACS metadata will be added after the website sign-in and device-data contract is understood.
