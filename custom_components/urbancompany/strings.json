@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect an Urban Company lock",
+        "description": "Paste the session token from your completed Urban Company website sign-in. The token is stored in this Home Assistant config entry.",
+        "data": {
+          "access_token": "Website session token",
+          "city_key": "Urban Company city key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The session token was rejected. Sign in again on the Urban Company website and paste the new token.",
+      "cannot_connect": "Could not read lock data from Urban Company. Check the Home Assistant logs and try again.",
+      "no_lock": "The account response did not contain a Native lock card. Check the city key and the account used to sign in."
+    },
+    "abort": {
+      "already_configured": "An Urban Company account is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Refresh Urban Company session",
+        "description": "Paste a current website session token. The integration checks it before saving.",
+        "data": {
+          "access_token": "Website session token",
+          "city_key": "Urban Company city key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The session token was rejected. Sign in again on the Urban Company website and paste the new token.",
+      "cannot_connect": "Could not read lock data from Urban Company. Check the Home Assistant logs and try again.",
+      "no_lock": "The account response did not contain a Native lock card. Check the city key and the account used to sign in."
+    }
+  }
+}

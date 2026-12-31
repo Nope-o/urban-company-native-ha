@@ -1,7 +1,7 @@
 [project]
-name = "urban-company-web-ha"
-version = "0.2.0"
-description = "Local API discovery tools for an Urban Company Home Assistant integration"
+name = "urban-company-lock-ha"
+version = "0.3.0"
+description = "Urban Company lock name and battery sensors for Home Assistant"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

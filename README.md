@@ -1,45 +1,43 @@
-# Urban Company Web for Home Assistant
+# Urban Company Lock for Home Assistant
 
-This is a clean restart of the Home Assistant integration project. The earlier Native cloud client and its documentation have been removed. The new implementation will be based on the requests the Urban Company website actually makes after sign-in.
+This custom integration reads a Native lock's display name and battery level from the Urban Company website homescreen response. It creates a lock device in Home Assistant with two sensors:
 
-The project is currently in API discovery. It does not send OTPs or control devices yet.
+- **Lock name** — the name shown on the Urban Company card.
+- **Battery** — the percentage parsed from the card description, for example `Battery: 70%`.
 
-The first website capture is documented in [API discovery notes](docs/api-discovery.md). It found the current web OTP flow and a Native Lock Pro discovery response; a lock-state/control request still needs to be captured.
+The battery is not returned as a separate numeric field in the captured response. It is text in the lock card's `description` field, so this integration extracts the number and publishes it as a percentage sensor. Lock control, door state and activity are not implemented because the captured web requests do not yet establish those capabilities.
 
-## Capture the website requests
+## Install
 
-Use Chrome DevTools on your Mac:
+### HACS custom repository
 
-1. Open [Urban Company sign-in](https://www.urbancompany.com/auth). Open DevTools with **⌥ Option + ⌘ Command + I**, then select **Network**.
-2. Turn on **Preserve log** and **Disable cache**. Select **Fetch/XHR**; use **All** if the page does not show the requests there.
-3. Clear the request list. Enter your phone number, request a code, and complete sign-in on the website.
-4. After sign-in, open the page that shows the Native lock. In Network, find the request whose response contains the lock list or lock details.
-5. Export **Save all as HAR with content** to a local file. Keep that raw file private; it contains session cookies, tokens, phone numbers and account data.
-6. Run the local summarizer below. Share only its output with this project.
+1. In HACS, open **Integrations** and choose **Custom repositories** from the menu.
+2. Add `https://github.com/Nope-o/urban-company-native-ha` as an **Integration**.
+3. Install **Urban Company Lock** and restart Home Assistant.
 
-```sh
-python3 -m urban_company_web.har_summary ~/Downloads/urban-company.har \
-  --output /private/tmp/urban-company-network-summary.json
-```
+### Manual install
 
-The summary keeps request method, host, route path, header names, status codes, and JSON field names/types. It removes query values, header values, request values and response values. The raw HAR stays on your Mac.
+Copy `custom_components/urbancompany` into the `custom_components` directory of your Home Assistant configuration, then restart Home Assistant.
 
-If the command says no HTTP requests were captured, the Network panel was not recording when the HAR was saved. Open DevTools first, reload the sign-in page, and confirm requests appear in the table before exporting again.
+## Set up
 
-If you prefer to summarize manually, share the same information for these request stages:
+The Urban Company website asks for a browser CAPTCHA at sign-in. Home Assistant cannot complete that browser challenge, so this version uses a session token from a sign-in you complete on the website:
 
-- OTP request
-- OTP verification or login completion
-- lock list / lock details
+1. Sign in at [urbancompany.com/auth](https://www.urbancompany.com/auth) and open the page showing your lock.
+2. In Chrome DevTools **Network**, select the successful `validateLogin` request and find `success → data → token` in its **Response** tab.
+3. In Home Assistant, go to **Settings → Devices & services → Add integration → Urban Company Lock**. Paste that token into the password field. Keep it private; do not put it in an issue, chat, or screenshot.
+4. Leave the city key as `city_agra_v2` if that matches the city used by your account. Otherwise, use the `cityKey` value from the successful `getDiscoveryScreenData` request payload.
 
-For each stage, share the method, host and path, status, request header names, JSON field names with value types, and response field names with value types. Never share an OTP, phone number, cookie, authorization value, CSRF value, full response body, or raw HAR.
+The integration sends the token directly from Home Assistant to Urban Company's discovery endpoint. It stores the token in the config entry and polls the homescreen every five minutes. The request uses the Home Assistant latitude and longitude, so set the correct home location in **Settings → System → General**.
+
+If the token expires, open the integration's **Configure** page and paste a new token from a fresh website sign-in. The integration validates the new token before saving it.
 
 ## Development
 
-Python 3.11 or newer is required. Run the local checks with:
+Python 3.11 or newer is required for the local checks:
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-Home Assistant and HACS metadata will be added after the website sign-in and device-data contract is understood.
+The original value-free HAR summarizer remains available for API discovery. Keep raw HAR files private; they contain tokens, cookies and account information. See [API discovery notes](docs/api-discovery.md) for the captured endpoint details.

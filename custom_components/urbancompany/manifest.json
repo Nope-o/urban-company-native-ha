@@ -1,0 +1,9 @@
+{
+  "domain": "urbancompany",
+  "name": "Urban Company Lock",
+  "codeowners": ["@Nope-o"],
+  "config_flow": true,
+  "documentation": "https://github.com/Nope-o/urban-company-native-ha",
+  "iot_class": "cloud_polling",
+  "version": "0.3.0"
+}
